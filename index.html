@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Ankara İlçeleri Harita Oyunu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M16 34 L26 20 L44 22 L48 38 L35 46 L20 44 Z' fill='%2310b981' stroke='%23ecfdf5' stroke-width='3'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-app: #f0f4f8;
+      --bg-surface: #ffffff;
+      --bg-drawer: rgba(255, 255, 255, 0.96);
+      --bg-header: #0f172a;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-soft: #cbd5e1;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --success: #10b981;
+      --success-dark: #047857;
+      --danger: #ef4444;
+      --danger-dark: #b91c1c;
+      --warning: #f59e0b;
+      --drawer-w: 256px;
+      --header-h: 56px;
+      --radius: 12px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.14);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Header */
+    .top-bar {
+      height: var(--header-h);
+      flex-shrink: 0;
+      background: var(--bg-header);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      z-index: 40;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .menu-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      flex-shrink: 0;
+    }
+
+    .menu-toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .menu-toggle-btn:active {
+      transform: scale(0.96);
+    }
+
+    .menu-badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-pill.score {
+      color: #34d399;
+    }
+
+    .stat-pill.mistakes {
+      color: #fca5a5;
+    }
+
+    .stat-pill.timer {
+      color: #cbd5e1;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Progress strip */
+    .progress-strip {
+      height: 4px;
+      background: #1e293b;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Workspace */
+    .workspace {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Collapsible Left Menu */
+    .drawer {
+      width: var(--drawer-w);
+      flex-shrink: 0;
+      background: var(--bg-drawer);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 30;
+      box-shadow: 4px 0 20px rgba(15, 23, 42, 0.08);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  margin-left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease;
+    }
+
+    .drawer.collapsed {
+      margin-left: calc(var(--drawer-w) * -1);
+      transform: translateX(-12px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-header {
+      padding: 12px 12px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .drawer-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .drawer-close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer-close-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .drawer-hint {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .search-box {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+      background: #ffffff;
+      color: var(--text-main);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .district-list {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 8px 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .district-chip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 11px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: grab;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .district-chip:hover {
+      border-color: var(--accent);
+      background: #f0f9ff;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.14);
+    }
+
+    .district-chip.holding {
+      border-color: var(--accent);
+      background: #e0f2fe;
+      transform: scale(0.98);
+    }
+
+    .district-chip.holding::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: var(--accent);
+      animation: holdBar 0.18s linear forwards;
+    }
+
+    @keyframes holdBar {
+      from { transform: scaleX(0); transform-origin: left; }
+      to { transform: scaleX(1); transform-origin: left; }
+    }
+
+    .district-chip.dragging-source {
+      opacity: 0.32;
+      border-style: dashed;
+      border-color: var(--accent);
+    }
+
+    .chip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .chip-grip {
+      color: #94a3b8;
+      font-size: 14px;
+      letter-spacing: -2px;
+      flex-shrink: 0;
+    }
+
+    .chip-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-arrow {
+      font-size: 11px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .solved-divider {
+      margin: 10px 2px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .district-chip.solved-item {
+      cursor: default;
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: none;
+    }
+
+    .district-chip.solved-item:hover {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      box-shadow: none;
+    }
+
+    /* Map Stage */
+    .map-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(14, 165, 233, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.08), transparent 45%),
+        linear-gradient(180deg, #e8eff6 0%, #dde7f0 100%);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .map-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+
+    .map-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      will-change: transform;
+      cursor: grab;
+    }
+
+    .map-viewport.panning {
+      cursor: grabbing;
+    }
+
+    svg#ankaraMap {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      padding: 12px;
+      overflow: visible;
+      filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.15));
+    }
+
+    .district-path {
+      fill: #f8fafc;
+      stroke: #475569;
+      stroke-width: 1.4;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .district-path:hover:not(.solved) {
+      fill: #eef6ff;
+    }
+
+    .district-path.drop-hover {
+      fill: #bae6fd !important;
+      stroke: #0284c7 !important;
+      stroke-width: 2.8 !important;
+    }
+
+    .district-path.solved {
+      stroke: #064e3b;
+      stroke-width: 1.5;
+    }
+
+    .district-path.just-solved {
+      animation: correctPulse 0.65s ease;
+    }
+
+    @keyframes correctPulse {
+      0% { filter: brightness(1.35); }
+      50% { filter: brightness(1.15); }
+      100% { filter: brightness(1); }
+    }
+
+    .district-path.wrong-flash {
+      fill: #fecaca !important;
+      stroke: #dc2626 !important;
+      stroke-width: 3 !important;
+      animation: wrongShake 0.42s ease;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 0); }
+      40% { transform: translate(4px, 0); }
+      60% { transform: translate(-3px, 0); }
+      80% { transform: translate(3px, 0); }
+    }
+
+    .district-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-weight: 800;
+      fill: #052e16;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 3px;
+      stroke-linejoin: round;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .district-label.visible {
+      opacity: 1;
+    }
+
+    .unsolved-dot {
+      fill: #94a3b8;
+      opacity: 0.42;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .unsolved-dot.hidden {
+      opacity: 0;
+    }
+
+    /* Map Controls */
+    .map-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .map-ctrl-btn {
+      height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .map-ctrl-btn:hover {
+      background: #ffffff;
+      border-color: #94a3b8;
+    }
+
+    .map-ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    .map-ctrl-btn.text-btn {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Toast Feedback */
+    .toast-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-banner.success {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+
+    .toast-banner.error {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+    }
+
+    .toast-banner.info {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    }
+
+    /* Floating Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 100;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -100%);
+      will-change: transform, left, top;
+    }
+
+    .drag-ghost.active {
+      display: flex;
+    }
+
+    .drag-ghost-pill {
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: var(--shadow-lg);
+      white-space: nowrap;
+    }
+
+    .drag-ghost-tip {
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 9px solid #38bdf8;
+      margin-top: -1px;
+    }
+
+    .drag-crosshair {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      margin-top: -6px;
+      border-radius: 50%;
+      border: 2px solid #0284c7;
+      background: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+      z-index: 99;
+      display: none;
+    }
+
+    .drag-crosshair.active {
+      display: block;
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Victory Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.9) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-emoji {
+      font-size: 46px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #0f172a;
+    }
+
+    .modal-card p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .modal-stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .modal-stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-stat-lbl {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Mobile Drawer Backdrop */
+    .drawer-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.28);
+      z-index: 25;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    /* Mobile / Compact Responsive */
+    @media (max-width: 767px) {
+      :root {
+        --drawer-w: 220px;
+        --header-h: 52px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .brand-title h1 {
+        font-size: 14.5px;
+      }
+
+      .stat-pill.timer {
+        display: none;
+      }
+
+      .stat-pill {
+        padding: 4px 7px;
+        font-size: 11.5px;
+      }
+
+      .menu-toggle-btn {
+        padding: 6px 9px;
+        font-size: 12.5px;
+      }
+
+      .drawer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: min(var(--drawer-w), 64vw);
+        margin-left: 0 !important;
+        transform: translateX(0);
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(10px);
+      }
+
+      .drawer.collapsed,
+      .drawer.drag-auto-hidden {
+        transform: translateX(-105%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .drawer-backdrop.visible {
+        display: block;
+        opacity: 1;
+      }
+
+      svg#ankaraMap {
+        padding: 6px;
+      }
+
+      .map-controls {
+        right: 8px;
+        bottom: 8px;
+      }
+
+      .map-ctrl-btn {
+        height: 36px;
+        min-width: 36px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .brand-title {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="header-left">
+        <button id="menuToggleBtn" class="menu-toggle-btn" type="button" aria-label="İlçe menüsünü aç veya kapat">
+          <span>☰</span>
+          <span>İlçeler</span>
+          <span id="remainingBadge" class="menu-badge">24</span>
+        </button>
+        <div class="brand-title">
+          <h1>Ankara İlçeleri</h1>
+          <span class="brand-sub">İlçe adına basılı tutup haritadaki yerine taşıyın</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="stat-pill score" title="Doğru yerleşen ilçe sayısı">
+          <span>✓</span>
+          <span id="scoreText">0 / 24</span>
+        </div>
+        <div class="stat-pill mistakes" title="Hatalı deneme">
+          <span>✕</span>
+          <span id="mistakeText">0</span>
+        </div>
+        <div class="stat-pill timer" title="Geçen süre">
+          <span>⏱</span>
+          <span id="timerText">00:00</span>
+        </div>
+        <button id="soundToggleBtn" class="icon-btn" type="button" title="Sesi Aç/Kapat" aria-label="Sesi Aç veya Kapat">🔊</button>
+        <button id="resetBtn" class="icon-btn" type="button" title="Oyunu Sıfırla" aria-label="Oyunu Sıfırla">↻</button>
+      </div>
+    </header>
+
+    <div class="progress-strip">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+
+    <main class="workspace">
+      <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+      <aside id="districtDrawer" class="drawer" aria-label="Ankara İlçeleri Menüsü">
+        <div class="drawer-header">
+          <div class="drawer-title-row">
+            <span class="drawer-title">İlçe İsimleri</span>
+            <button id="drawerCloseBtn" class="drawer-close-btn" type="button" title="Menüyü Kapat" aria-label="Menüyü Kapat">✕</button>
+          </div>
+          <div class="drawer-hint">
+            Bir ilçe adının üzerine <strong>basılı tutup</strong> haritada ait olduğu bölgeye sürükleyin.
+          </div>
+          <input id="searchInput" class="search-box" type="search" placeholder="İlçe ara..." autocomplete="off" />
+        </div>
+        <div id="districtList" class="district-list"></div>
+      </aside>
+
+      <section id="mapStage" class="map-stage" aria-label="Ankara İlçeleri Haritası">
+        <div class="map-grid-bg"></div>
+        <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+        <div id="mapViewport" class="map-viewport">
+          <svg id="ankaraMap" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <div class="map-controls">
+          <button id="zoomCenterBtn" class="map-ctrl-btn text-btn" type="button" title="Merkez ilçelere yakınlaş">🎯 Merkez</button>
+          <button id="zoomInBtn" class="map-ctrl-btn" type="button" title="Yakınlaştır">+</button>
+          <button id="zoomOutBtn" class="map-ctrl-btn" type="button" title="Uzaklaştır">−</button>
+          <button id="zoomResetBtn" class="map-ctrl-btn" type="button" title="Haritayı Sıfırla">⟲</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="dragGhost" class="drag-ghost">
+    <div id="dragGhostPill" class="drag-ghost-pill"></div>
+    <div class="drag-ghost-tip"></div>
+  </div>
+  <div id="dragCrosshair" class="drag-crosshair"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="victoryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card">
+      <div class="modal-emoji">🏆</div>
+      <h2 id="victoryTitle">Tebrikler!</h2>
+      <p>Ankara'nın tüm ilçelerini haritada doğru yerlerine yerleştirdiniz.</p>
+      <div class="modal-stats">
+        <div class="modal-stat-box">
+          <div id="finalTime" class="modal-stat-val">00:00</div>
+          <div class="modal-stat-lbl">Süre</div>
+        </div>
+        <div class="modal-stat-box">
+          <div id="finalMistakes" class="modal-stat-val">0</div>
+          <div class="modal-stat-lbl">Hata</div>
+        </div>
+        <div class="modal-stat-box">
+          <div id="finalAccuracy" class="modal-stat-val">%100</div>
+          <div class="modal-stat-lbl">Başarı</div>
+        </div>
+      </div>
+      <button id="playAgainBtn" class="primary-btn" type="button">Tekrar Oyna</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MAP_DATA = {"viewBox":"0 0 1000 889.8","width":1000,"height":889.8,"districts":[{"id":1,"name":"AKYURT","d":"M696.1,269.4L702.5,265.8L709.6,259.6L714.7,256.2L719.8,252.0L728.5,246.9L739.6,241.7L754.0,238.8L759.6,238.3L768.4,236.0L771.5,234.3L774.8,232.6L782.8,232.3L788.0,232.1L794.5,231.9L799.4,235.0L802.0,239.7L801.3,244.2L796.7,250.8L797.6,255.6L798.6,261.2L798.8,267.2L797.4,274.5L794.4,279.4L791.3,283.6L788.2,287.7L785.2,294.2L782.2,300.8L780.2,303.9L775.0,302.7L759.9,305.2L751.2,307.9L740.4,312.1L736.9,309.3L728.8,304.6L713.9,298.8L707.6,297.8L706.0,296.7L705.5,295.6L703.7,291.6L700.1,290.1L694.0,287.4L688.3,286.8L683.9,287.8L681.0,287.6L688.1,279.6L691.5,274.2L696.1,269.4Z","lx":759.0,"ly":271.7,"lr":33.2},{"id":2,"name":"ALTINDAĞ","d":"M740.4,312.1L736.9,314.2L734.5,314.8L730.1,318.1L724.2,319.4L717.9,319.3L710.7,317.8L704.5,318.9L699.2,322.5L693.8,327.6L689.8,330.2L682.2,336.8L676.8,341.2L670.9,343.3L662.4,342.2L661.4,342.1L661.3,337.6L661.2,334.4L662.7,330.3L667.3,323.7L670.3,317.2L672.6,313.9L673.2,307.4L673.1,303.8L673.8,300.2L674.5,296.1L675.2,293.7L678.4,291.2L681.0,287.6L683.9,287.8L688.3,286.8L694.0,287.4L700.1,290.1L703.7,291.6L705.5,295.6L706.0,296.7L707.6,297.8L713.9,298.8L728.8,304.6L736.9,309.3L740.4,312.1Z","lx":691.0,"ly":306.4,"lr":17.8},{"id":3,"name":"AYAŞ","d":"M561.2,216.1L558.5,229.2L555.5,240.0L553.5,251.0L551.6,254.6L549.7,258.2L549.0,261.2L541.0,269.4L532.7,272.2L521.9,280.7L515.9,291.4L513.8,304.0L513.7,313.8L515.8,324.8L516.3,325.3L516.1,327.0L516.1,328.5L516.2,330.6L515.2,334.8L512.1,338.3L510.1,342.0L508.1,347.3L507.1,351.4L506.1,353.9L501.8,360.4L501.5,361.7L499.9,368.0L496.1,374.7L485.8,388.5L478.5,386.7L473.9,378.4L468.3,372.7L459.9,368.8L453.1,365.6L447.8,361.1L436.6,352.4L429.8,352.8L424.1,351.9L421.5,350.1L417.3,350.9L408.0,349.8L392.8,352.8L385.4,354.4L378.4,356.7L375.3,357.2L375.7,351.3L380.9,338.5L382.0,334.0L387.1,327.4L396.0,314.9L405.1,302.9L413.0,291.4L418.1,274.3L421.9,267.4L425.2,261.1L426.7,258.9L431.0,250.8L435.7,253.7L444.5,258.1L454.5,260.6L468.1,259.8L479.1,253.5L484.8,246.4L492.6,242.8L500.4,234.4L501.0,228.7L499.4,225.4L510.2,220.4L527.7,212.9L541.7,211.3L556.4,214.1L561.2,216.1Z","lx":463.2,"ly":310.3,"lr":49.8},{"id":4,"name":"BALA","d":"M699.8,390.8L703.4,389.7L709.3,389.0L710.3,389.1L717.7,391.7L719.8,395.0L722.9,399.1L724.8,401.9L728.3,405.2L737.4,410.9L741.1,415.0L746.9,425.3L749.2,430.9L754.7,431.8L758.4,432.2L767.2,430.4L773.0,430.7L779.2,431.5L791.8,431.2L794.9,432.1L794.8,432.8L786.8,437.9L777.2,443.1L775.4,449.3L774.3,453.0L777.0,463.5L782.9,469.0L792.8,472.8L794.8,483.3L795.9,519.2L800.2,556.4L800.4,558.2L802.2,563.0L805.6,566.2L811.3,566.8L816.1,564.2L821.7,559.1L825.7,559.0L826.8,559.7L828.2,560.6L830.7,562.1L831.0,563.4L830.3,565.7L830.0,567.2L830.4,569.2L831.1,570.6L831.9,572.2L832.6,573.5L833.5,574.8L833.7,576.2L833.4,577.8L833.4,579.2L833.7,581.2L834.6,582.9L835.4,584.2L836.4,585.2L837.6,586.0L838.9,586.7L840.6,587.2L842.5,587.6L843.8,587.9L845.1,588.4L845.8,589.5L846.1,590.8L845.2,591.8L844.5,593.3L844.2,594.6L842.2,594.5L840.9,594.0L839.6,593.0L838.6,592.2L837.0,591.6L835.5,592.6L834.6,594.5L834.1,596.1L834.2,597.5L835.8,599.4L836.7,600.6L837.9,602.1L839.7,602.3L841.2,602.2L843.0,602.7L844.4,603.0L846.5,603.6L847.8,604.5L848.8,605.4L850.2,606.4L851.5,607.0L850.8,608.8L850.5,610.3L852.1,611.3L853.4,611.8L855.3,612.4L856.6,613.0L857.5,614.0L858.1,615.8L858.5,617.5L859.2,618.9L860.1,621.0L860.8,622.1L861.9,622.9L862.8,624.4L863.2,626.7L863.4,627.4L861.3,627.4L851.3,626.9L841.0,625.6L834.5,623.1L823.6,621.3L809.0,617.8L798.6,614.3L789.4,614.1L781.4,614.3L774.4,614.5L767.3,613.7L759.5,612.3L755.2,613.0L753.1,613.9L748.8,617.2L747.8,616.0L746.2,615.7L744.9,615.5L743.2,616.1L741.9,616.7L740.7,617.5L739.6,618.2L738.2,619.2L736.7,620.2L735.8,621.3L735.0,622.6L734.1,623.6L733.0,624.8L732.1,625.8L731.1,626.7L730.0,627.9L728.8,629.0L727.1,630.3L725.5,631.6L723.7,632.6L721.9,633.4L720.2,634.2L718.8,634.8L716.8,635.3L715.0,635.5L713.7,635.9L712.4,636.3L711.0,636.6L709.6,637.0L707.7,637.4L705.8,637.4L704.3,637.3L702.2,636.6L700.7,635.8L699.2,634.9L698.1,634.2L697.2,633.1L695.9,631.7L695.1,630.4L694.2,629.1L693.0,627.7L692.1,626.7L691.2,625.4L690.2,624.3L689.0,623.2L688.1,622.0L687.0,620.4L686.1,619.3L685.4,618.2L684.5,617.0L683.4,615.9L682.0,614.5L680.7,613.9L678.7,614.5L677.4,615.2L676.3,615.8L674.8,616.7L673.8,617.8L672.9,619.0L671.8,620.2L670.8,621.2L669.5,621.8L667.9,621.5L666.5,621.0L665.1,619.9L664.1,617.2L662.6,613.5L658.4,612.7L657.9,613.7L654.6,613.8L649.8,606.4L644.4,599.2L642.6,586.1L642.9,576.3L642.9,575.6L645.1,573.0L649.7,569.4L655.7,566.2L660.8,565.2L665.1,563.7L672.0,562.7L676.3,562.1L679.3,560.3L680.0,558.1L680.0,555.1L679.0,553.4L676.2,546.5L673.5,542.3L669.8,534.6L666.1,526.1L662.8,516.7L662.6,512.4L662.5,508.1L664.1,505.5L667.0,501.9L669.1,497.1L669.4,493.6L669.3,492.8L668.7,486.3L667.3,482.5L665.5,479.1L664.5,476.1L663.4,474.1L661.8,466.0L656.7,457.2L654.4,446.6L661.8,426.2L666.8,420.1L671.0,415.3L682.8,401.0L688.2,395.9L694.2,392.5L699.8,390.8Z","lx":731.4,"ly":512.3,"lr":64.2},{"id":5,"name":"BEYPAZARI","d":"M457.3,147.9L455.8,148.1L448.5,151.8L441.2,154.0L436.4,157.1L428.8,165.7L427.4,170.1L427.6,174.1L428.2,179.0L429.8,183.8L432.0,191.2L435.7,197.4L434.8,200.9L433.9,203.4L431.6,207.4L430.2,211.4L428.9,215.4L428.4,217.3L428.8,218.2L427.8,226.6L429.7,237.3L431.0,250.8L426.7,258.9L425.2,261.1L421.9,267.4L418.1,274.3L413.0,291.4L405.1,302.9L396.0,314.9L387.1,327.4L382.0,334.0L380.9,338.5L375.7,351.3L375.3,357.2L374.4,357.4L366.3,361.4L363.5,362.8L362.2,364.0L361.1,365.1L348.2,370.7L346.8,369.4L348.5,366.6L351.5,364.5L354.0,361.9L352.4,358.5L348.9,357.6L345.9,359.5L343.3,362.1L340.1,363.7L337.0,361.9L336.4,358.6L339.0,356.0L342.2,354.3L344.0,351.3L342.0,348.5L338.4,348.2L334.9,349.1L331.6,350.7L328.0,351.5L325.5,348.9L322.2,347.7L319.2,345.5L317.0,342.6L314.2,340.4L311.2,338.6L310.9,335.0L309.2,331.8L306.3,329.5L304.0,326.8L303.5,323.2L304.1,319.5L305.7,316.3L307.7,313.2L306.1,310.1L302.5,309.4L299.0,309.5L295.6,310.2L292.5,308.2L291.9,306.4L297.9,290.7L298.6,287.3L299.5,279.3L300.3,275.0L299.2,270.7L295.3,255.7L294.0,251.3L293.0,249.3L290.1,245.9L286.0,242.2L282.3,234.4L285.8,222.3L286.9,219.0L288.2,213.6L292.7,199.2L298.2,190.2L298.3,175.0L298.1,162.9L300.0,162.4L301.7,161.6L303.8,160.8L306.1,160.4L308.3,160.0L310.4,159.3L311.3,159.0L312.9,159.0L314.5,159.0L317.3,159.4L319.9,160.2L322.5,160.8L324.6,161.1L326.0,161.4L327.4,161.8L329.3,162.7L330.6,163.1L332.3,163.8L334.0,164.8L335.7,165.6L337.2,165.8L339.0,166.0L340.8,166.3L343.3,166.4L346.0,166.1L347.4,165.7L349.0,165.4L350.9,165.2L353.2,164.7L356.4,164.3L359.0,163.9L361.9,163.3L364.4,162.8L366.5,162.1L368.4,161.3L370.2,160.7L371.8,160.0L374.8,158.9L377.1,157.4L379.0,155.8L380.9,154.1L382.5,152.9L383.8,151.8L385.4,149.8L386.7,148.4L388.0,147.1L389.0,145.9L389.9,144.5L391.3,142.9L392.4,142.0L394.4,140.3L396.2,138.7L397.6,137.9L399.1,137.1L400.4,136.2L402.0,134.9L403.8,133.5L405.4,132.3L406.7,131.2L407.7,130.3L409.3,129.3L410.5,128.3L412.3,127.7L413.7,127.5L415.4,127.4L416.8,127.5L418.1,127.9L420.4,128.2L422.3,128.6L424.5,128.8L426.5,128.7L428.3,128.7L430.2,128.6L432.0,128.3L433.6,128.1L435.6,127.9L437.0,127.5L438.6,126.9L440.5,126.2L441.8,124.8L443.0,123.3L444.3,121.9L445.8,120.5L447.1,119.6L448.6,118.6L450.5,117.7L452.3,116.9L453.5,122.2L454.4,138.0L456.3,146.2L457.3,147.9Z","lx":359.9,"ly":233.5,"lr":68.2},{"id":6,"name":"ÇAMLIDERE","d":"M526.2,33.6L528.4,36.1L535.1,41.0L553.5,50.8L567.2,58.5L571.7,65.4L572.4,72.7L572.9,75.5L572.5,77.4L571.6,84.6L571.9,92.9L572.1,98.6L572.3,106.0L571.6,112.1L571.7,113.6L571.0,114.5L569.6,126.1L553.5,145.8L548.9,145.4L544.0,145.3L538.1,145.0L532.4,145.7L529.7,146.3L526.3,146.8L521.9,148.0L513.1,150.2L509.7,151.1L506.5,151.2L502.8,150.3L500.8,148.7L499.5,148.6L490.6,151.7L490.0,152.0L481.8,156.4L475.7,159.8L469.3,160.0L465.2,159.9L461.3,154.7L457.3,147.9L456.3,146.2L454.4,138.0L453.5,122.2L452.3,116.9L454.3,116.0L455.3,115.8L457.5,115.5L459.7,114.7L461.3,114.0L462.8,112.8L463.6,111.6L464.9,110.2L466.1,109.4L467.0,108.2L467.8,106.5L468.1,104.8L468.8,103.2L470.3,101.6L471.4,100.4L472.4,99.3L473.6,98.2L475.1,96.9L476.6,96.0L478.7,95.1L480.3,94.6L482.7,93.9L484.7,93.4L487.1,93.1L488.5,93.0L491.7,92.7L494.3,92.5L496.9,92.4L499.4,92.4L500.9,92.4L503.1,92.4L504.8,92.4L506.4,91.9L508.1,91.0L509.7,89.9L510.9,89.0L512.6,87.8L514.0,86.6L516.0,84.7L517.6,83.4L519.4,81.8L520.9,80.3L522.3,78.4L523.4,77.2L524.6,75.8L525.6,74.2L526.6,72.6L527.4,71.3L528.1,69.7L528.4,68.3L528.5,66.3L528.7,64.4L528.4,62.7L528.0,61.0L527.7,59.3L527.1,57.8L526.3,55.9L525.0,54.4L523.6,53.6L522.1,52.0L521.2,50.8L520.4,49.0L519.4,46.6L518.9,44.1L518.6,40.8L518.9,38.7L520.0,37.7L521.5,36.5L523.4,35.0L526.2,33.6Z","lx":537.3,"ly":111.1,"lr":33.8},{"id":7,"name":"ÇANKAYA","d":"M647.3,339.3L654.6,341.2L661.4,342.1L662.1,346.2L665.5,354.0L668.7,357.5L670.9,359.5L675.1,361.5L682.6,367.5L688.1,374.7L695.1,382.8L699.4,387.9L699.8,390.8L694.2,392.5L688.2,395.9L682.8,401.0L673.1,396.2L663.0,394.7L654.2,390.2L645.1,386.4L638.3,383.1L632.2,380.8L629.2,379.5L625.0,379.0L618.3,379.6L612.8,379.8L610.0,380.3L606.2,380.6L602.4,381.8L601.9,380.2L605.5,371.3L608.7,365.0L612.6,357.2L615.7,352.9L628.0,342.2L635.7,338.4L642.7,339.3L647.3,339.3Z","lx":644.2,"ly":361.6,"lr":22.2},{"id":8,"name":"ÇUBUK","d":"M738.5,116.0L740.1,116.6L741.5,117.2L742.8,117.8L744.2,118.4L745.8,118.9L747.1,119.5L748.6,120.0L750.0,120.5L751.6,121.2L753.0,121.7L755.3,122.8L756.8,123.3L758.9,124.4L760.6,125.8L762.0,127.0L763.3,127.9L764.7,128.9L765.7,130.1L767.1,131.7L768.4,132.9L770.0,134.4L771.4,136.0L772.5,138.3L773.4,140.0L774.5,141.1L775.4,142.8L775.7,145.6L776.2,147.5L777.3,149.5L777.8,151.9L777.9,153.5L778.3,155.1L778.8,156.9L779.0,158.9L779.1,161.1L779.1,163.6L779.0,165.1L779.4,166.8L780.0,168.9L780.6,170.9L780.6,200.0L781.3,205.6L782.2,210.3L781.4,218.9L775.1,229.9L771.5,234.3L768.4,236.0L759.6,238.3L754.0,238.8L739.6,241.7L728.5,246.9L719.8,252.0L714.7,256.2L709.6,259.6L702.5,265.8L696.1,269.4L692.9,267.7L686.1,268.4L679.7,271.0L675.0,273.5L672.2,274.8L667.4,274.6L663.3,272.3L659.6,270.0L656.3,266.9L650.9,263.8L648.1,261.9L642.3,257.3L638.9,254.1L638.1,251.8L637.1,247.8L636.2,243.8L636.1,239.7L634.3,235.4L632.9,233.3L633.7,229.3L635.2,224.9L636.3,220.6L637.3,214.6L638.8,210.3L640.2,204.5L641.9,201.4L640.2,198.0L637.0,197.0L639.0,195.7L652.9,190.8L662.7,184.4L666.8,171.7L664.4,160.8L659.6,148.8L662.8,126.8L671.2,116.0L682.2,109.5L690.9,102.8L702.8,89.0L702.6,90.2L702.5,92.5L702.4,94.8L702.7,97.5L702.7,100.1L702.8,101.7L703.2,103.5L704.2,104.8L705.4,105.7L706.6,107.0L708.1,107.3L710.0,107.4L711.5,107.6L713.4,107.7L714.8,107.8L716.6,108.3L718.1,109.3L719.7,110.0L721.0,110.7L722.7,111.4L724.6,112.0L726.0,112.7L727.5,113.1L729.3,113.6L730.8,114.0L732.7,114.7L734.5,115.2L735.9,115.4L738.5,116.0Z","lx":722.7,"ly":185.8,"lr":57.7},{"id":9,"name":"ELMADAĞ","d":"M740.4,312.1L751.2,307.9L759.9,305.2L775.0,302.7L780.2,303.9L780.9,304.0L788.6,305.9L799.8,311.2L807.0,314.0L814.2,317.7L818.6,323.0L827.2,332.8L820.3,335.7L802.1,354.2L792.9,372.5L790.8,384.0L795.3,397.7L796.0,402.8L797.6,416.4L794.9,432.1L791.8,431.2L779.2,431.5L773.0,430.7L767.2,430.4L758.4,432.2L754.7,431.8L749.2,430.9L746.9,425.3L741.1,415.0L737.4,410.9L728.3,405.2L724.8,401.9L722.9,399.1L719.8,395.0L731.0,370.5L732.0,357.7L732.5,343.2L731.3,332.7L730.1,318.1L734.5,314.8L736.9,314.2L740.4,312.1Z","lx":768.7,"ly":340.2,"lr":36.0},{"id":10,"name":"ETİMESGUT","d":"M561.6,360.6L562.5,360.6L567.4,359.8L580.0,354.4L583.0,352.3L586.3,349.8L590.8,346.2L590.5,341.4L583.7,331.1L583.3,330.5L582.3,329.6L584.8,326.1L593.2,322.6L600.4,322.2L604.1,323.7L607.4,326.0L609.7,329.2L610.6,331.9L610.7,334.8L610.9,340.4L607.8,346.1L604.8,351.9L600.9,358.0L597.9,362.1L578.4,371.2L567.4,372.0L565.1,370.6L563.0,368.1L562.5,364.5L561.6,361.7L561.6,360.6Z","lx":599.2,"ly":333.9,"lr":11.2},{"id":11,"name":"EVREN","d":"M910.3,686.2L913.4,682.9L916.9,679.6L917.3,680.2L917.9,681.7L918.3,683.0L919.5,684.2L920.5,685.1L921.8,686.0L922.9,686.7L924.1,687.4L926.1,688.4L927.9,689.2L930.1,690.2L931.2,691.1L931.9,692.2L932.5,693.5L933.3,695.3L933.8,696.6L934.4,697.8L935.2,699.2L936.1,700.8L937.2,702.2L938.3,703.0L940.0,703.3L941.7,703.6L943.6,704.0L945.3,704.2L947.0,704.5L948.5,704.6L950.1,704.8L952.2,704.8L954.0,704.8L956.1,704.7L958.2,704.5L960.2,704.3L961.9,704.1L963.5,703.8L964.8,703.5L966.1,703.6L967.1,704.5L967.8,705.9L968.2,707.6L968.6,708.9L969.3,710.6L969.9,712.2L971.2,713.8L972.6,715.1L973.6,716.0L974.7,716.6L976.0,716.9L975.6,720.5L974.7,725.8L971.3,729.3L955.9,735.4L947.6,735.3L931.3,735.5L925.9,741.2L923.8,751.0L927.4,756.1L930.2,758.1L933.1,760.4L935.3,762.8L937.5,765.3L935.9,765.3L930.1,765.2L926.2,764.6L922.3,765.8L917.5,766.2L913.5,765.2L911.8,763.1L910.6,760.9L908.8,752.0L909.1,746.0L912.0,737.7L914.9,730.7L912.1,722.9L906.9,715.6L902.7,707.6L902.9,704.9L900.9,701.6L899.7,695.0L899.6,691.9L902.5,688.8L905.5,687.2L909.1,686.6L910.3,686.2Z","lx":929.0,"ly":717.9,"lr":17.6},{"id":12,"name":"GÖLBAŞI","d":"M682.8,401.0L671.0,415.3L666.8,420.1L661.8,426.2L654.4,446.6L656.7,457.2L661.8,466.0L663.4,474.1L664.5,476.1L665.5,479.1L667.3,482.5L668.7,486.3L669.3,492.8L669.4,493.6L669.1,497.1L667.0,501.9L664.1,505.5L662.5,508.1L662.6,512.4L662.8,516.7L666.1,526.1L669.8,534.6L673.5,542.3L676.2,546.5L679.0,553.4L680.0,555.1L680.0,558.1L679.3,560.3L676.3,562.1L672.0,562.7L665.1,563.7L660.8,565.2L655.7,566.2L649.7,569.4L645.1,573.0L642.9,575.6L643.2,569.4L642.8,556.4L643.1,546.0L640.4,537.1L634.3,531.0L628.8,527.4L624.9,520.9L623.4,512.4L621.8,498.6L616.2,485.0L609.2,475.5L605.8,470.8L603.0,469.4L594.2,466.6L586.9,467.7L578.8,470.1L568.6,474.8L565.1,474.9L559.4,471.6L558.4,468.2L550.5,463.2L543.9,460.0L536.8,454.6L535.0,452.6L543.8,446.3L556.8,432.6L560.7,428.2L565.4,424.2L582.2,406.5L591.9,395.4L598.6,387.2L602.4,381.8L606.2,380.6L610.0,380.3L612.8,379.8L618.3,379.6L625.0,379.0L629.2,379.5L632.2,380.8L638.3,383.1L645.1,386.4L654.2,390.2L663.0,394.7L673.1,396.2L682.8,401.0Z","lx":616.4,"ly":430.4,"lr":41.2},{"id":13,"name":"GÜDÜL","d":"M490.0,152.0L492.4,154.6L494.5,158.5L497.3,162.1L498.9,165.9L500.5,169.8L501.6,174.7L502.7,179.1L503.8,182.5L505.4,185.4L506.9,187.3L509.0,191.2L509.1,194.1L507.3,198.1L503.5,204.2L501.7,210.1L500.9,213.1L500.0,217.1L499.2,223.0L499.4,225.4L501.0,228.7L500.4,234.4L492.6,242.8L484.8,246.4L479.1,253.5L468.1,259.8L454.5,260.6L444.5,258.1L435.7,253.7L431.0,250.8L429.7,237.3L427.8,226.6L428.8,218.2L428.4,217.3L428.9,215.4L430.2,211.4L431.6,207.4L433.9,203.4L434.8,200.9L435.7,197.4L432.0,191.2L429.8,183.8L428.2,179.0L427.6,174.1L427.4,170.1L428.8,165.7L436.4,157.1L441.2,154.0L448.5,151.8L455.8,148.1L457.3,147.9L461.3,154.7L465.2,159.9L469.3,160.0L475.7,159.8L481.8,156.4L490.0,152.0Z","lx":470.3,"ly":194.7,"lr":34.5},{"id":14,"name":"HAYMANA","d":"M642.9,575.6L642.9,576.3L642.6,586.1L644.4,599.2L649.8,606.4L654.6,613.8L651.4,613.9L650.9,612.9L647.2,612.1L643.0,613.2L638.3,612.4L634.1,611.6L632.3,612.6L630.0,615.0L629.7,620.1L629.9,624.8L629.9,626.2L630.0,629.9L630.2,633.6L628.5,638.8L627.6,641.6L627.8,648.1L627.5,652.3L626.2,656.5L626.3,660.3L622.7,663.2L619.9,663.3L615.7,663.4L611.6,664.9L609.9,669.2L601.7,675.0L596.1,675.2L593.4,677.1L586.9,679.7L580.5,684.1L575.1,688.9L571.5,691.8L568.9,697.5L566.2,701.7L558.9,708.0L556.3,709.5L555.3,710.0L549.2,710.2L539.5,711.4L536.8,713.4L535.0,717.1L532.4,721.0L521.0,728.8L517.3,729.8L512.2,730.0L507.0,729.7L502.3,727.0L497.5,724.4L494.1,718.9L490.3,715.3L487.2,714.3L485.1,713.6L480.5,713.7L476.8,716.6L473.2,718.6L463.5,721.3L456.4,720.1L450.8,718.4L449.0,717.4L455.5,701.9L458.1,691.9L460.1,682.1L462.8,674.0L468.0,663.2L471.2,652.8L473.1,644.4L476.8,628.6L476.3,617.7L471.6,609.0L463.0,595.0L464.4,587.3L470.0,578.4L471.3,571.9L469.6,567.1L467.4,561.5L465.6,556.3L468.3,551.1L472.0,548.4L481.7,533.0L487.4,524.5L489.0,520.9L491.3,518.7L493.7,513.4L496.7,509.9L497.4,505.9L497.0,503.1L496.9,502.5L496.7,498.6L500.4,491.6L502.3,484.2L503.1,481.1L505.6,477.6L510.7,475.3L514.8,470.0L517.5,469.2L530.4,455.8L535.0,452.6L536.8,454.6L543.9,460.0L550.5,463.2L558.4,468.2L559.4,471.6L565.1,474.9L568.6,474.8L578.8,470.1L586.9,467.7L594.2,466.6L603.0,469.4L605.8,470.8L609.2,475.5L616.2,485.0L621.8,498.6L623.4,512.4L624.9,520.9L628.8,527.4L634.3,531.0L640.4,537.1L643.1,546.0L642.8,556.4L643.2,569.4L642.9,575.6Z","lx":556.6,"ly":573.1,"lr":84.5},{"id":15,"name":"KALECİK","d":"M867.2,158.0L868.6,158.4L870.6,158.9L872.3,159.5L873.9,160.1L875.3,160.6L876.9,161.1L878.3,161.6L880.0,162.2L881.9,163.0L884.5,163.9L886.8,164.9L888.1,165.7L889.6,166.5L891.0,167.3L892.4,167.9L895.0,169.0L897.0,170.2L899.0,171.7L901.0,173.0L903.4,174.3L905.6,175.6L907.7,177.4L893.1,264.9L891.7,273.1L889.4,278.1L890.4,282.9L894.6,286.1L894.7,290.1L896.4,293.3L894.9,295.9L893.4,300.8L887.0,305.1L869.9,313.8L858.1,319.8L827.2,332.8L818.6,323.0L814.2,317.7L807.0,314.0L799.8,311.2L788.6,305.9L780.9,304.0L780.2,303.9L782.2,300.8L785.2,294.2L788.2,287.7L791.3,283.6L794.4,279.4L797.4,274.5L798.8,267.2L798.6,261.2L797.6,255.6L796.7,250.8L801.3,244.2L802.0,239.7L799.4,235.0L794.5,231.9L788.0,232.1L782.8,232.3L774.8,232.6L771.5,234.3L775.1,229.9L781.4,218.9L782.2,210.3L781.3,205.6L780.6,200.0L780.6,170.9L781.8,173.5L782.9,176.1L783.6,177.6L783.9,180.1L783.6,182.1L783.7,183.8L785.1,184.1L786.5,184.1L787.9,183.9L789.6,183.4L791.5,182.7L793.6,182.0L795.9,181.4L797.4,180.6L797.8,179.2L798.4,177.4L798.7,175.6L798.9,174.0L798.9,172.4L799.1,170.8L799.6,169.5L800.3,167.5L801.2,164.9L801.7,163.4L802.9,161.9L804.0,160.9L805.5,159.8L807.3,158.8L808.8,157.8L810.1,156.8L811.5,155.1L812.8,154.0L814.2,152.8L815.3,151.6L816.5,150.3L818.0,149.7L819.6,149.5L821.6,149.2L824.0,149.1L825.7,149.0L827.2,148.9L828.8,148.8L830.5,148.6L832.1,148.4L833.8,148.4L836.0,148.5L837.5,148.5L839.9,148.7L841.7,148.8L843.3,148.9L845.7,149.1L847.6,149.4L849.3,149.5L851.0,149.6L852.8,150.1L854.3,151.0L855.7,152.2L857.0,153.2L858.7,154.2L860.4,155.1L861.8,155.9L863.5,156.6L865.2,157.2L867.2,158.0Z","lx":847.3,"ly":208.8,"lr":54.4},{"id":16,"name":"KAZAN","d":"M637.0,197.0L640.2,198.0L641.9,201.4L640.2,204.5L638.8,210.3L637.3,214.6L636.3,220.6L635.2,224.9L633.7,229.3L632.9,233.3L631.9,233.3L627.9,236.7L619.2,245.4L619.4,246.6L619.9,249.4L620.0,251.6L619.7,254.5L618.8,257.1L617.6,259.9L616.5,262.8L614.7,266.4L613.8,266.6L613.2,266.6L610.8,267.1L607.7,272.0L605.0,276.2L603.5,280.2L602.4,282.7L596.9,285.7L592.5,288.2L588.6,291.6L579.9,297.1L578.2,298.3L574.1,299.9L566.9,303.0L564.2,297.4L561.1,289.1L559.7,280.9L555.0,265.9L553.8,263.1L553.8,261.8L553.5,259.3L552.3,255.8L551.6,254.6L553.5,251.0L555.5,240.0L558.5,229.2L561.2,216.1L561.7,214.0L563.5,210.1L569.9,203.8L570.5,203.2L573.9,200.9L579.0,198.4L585.3,195.0L590.7,193.4L594.9,192.9L602.2,195.0L605.5,199.3L609.6,202.8L613.7,204.9L616.7,204.6L619.5,204.1L625.3,203.7L629.5,202.0L633.6,198.7L637.0,197.0Z","lx":591.3,"ly":229.4,"lr":32.1},{"id":17,"name":"KEÇİÖREN","d":"M632.9,233.3L634.3,235.4L636.1,239.7L636.2,243.8L637.1,247.8L638.1,251.8L638.9,254.1L642.3,257.3L648.1,261.9L650.9,263.8L656.3,266.9L659.6,270.0L663.3,272.3L667.4,274.6L672.2,274.8L675.0,273.5L679.7,271.0L686.1,268.4L692.9,267.7L696.1,269.4L691.5,274.2L688.1,279.6L681.0,287.6L678.4,291.2L675.2,293.7L674.5,296.1L673.8,300.2L673.1,303.8L673.2,307.4L672.6,313.9L670.3,317.2L667.3,323.7L662.7,330.3L661.2,334.4L661.3,337.6L661.4,342.1L654.6,341.2L647.3,339.3L647.9,336.7L649.9,331.5L651.6,326.4L650.9,325.8L651.2,323.8L649.9,321.4L648.2,316.7L642.3,308.4L638.0,302.1L635.1,284.9L635.4,281.6L633.3,278.1L629.9,272.6L627.8,270.6L622.9,267.5L620.8,266.8L617.2,266.1L614.7,266.4L616.5,262.8L617.6,259.9L618.8,257.1L619.7,254.5L620.0,251.6L619.9,249.4L619.4,246.6L619.2,245.4L627.9,236.7L631.9,233.3L632.9,233.3Z","lx":655.9,"ly":290.4,"lr":19.4},{"id":18,"name":"KIZILCAHAMAM","d":"M576.6,24.0L577.8,25.1L579.3,26.1L581.1,26.4L582.6,26.2L584.1,26.1L585.7,25.8L587.4,25.5L588.8,25.3L590.8,25.4L592.8,25.5L595.3,25.9L598.1,26.2L599.6,26.4L601.7,26.4L603.9,26.6L605.8,27.0L607.4,27.4L609.9,27.9L612.0,28.6L613.9,29.3L615.4,29.8L617.2,30.4L619.2,31.1L621.7,31.8L624.4,32.6L627.4,33.2L630.0,33.9L632.5,34.5L635.2,35.0L638.1,35.5L640.3,36.2L642.5,36.6L644.8,37.2L647.8,37.7L649.8,38.0L651.9,38.2L654.2,38.3L656.7,38.7L658.5,39.4L660.6,40.2L662.6,41.1L664.1,41.7L666.3,42.7L668.3,43.6L670.2,44.5L671.7,45.4L673.4,46.7L674.8,47.8L675.5,48.2L676.6,48.9L679.0,50.1L680.6,51.0L682.0,51.5L683.6,51.9L685.6,52.2L687.7,52.8L689.9,53.4L693.0,53.9L695.4,54.1L697.5,54.5L699.1,55.2L701.2,55.9L703.0,56.6L704.4,57.3L705.7,57.9L707.1,58.5L708.8,59.4L711.2,59.3L712.4,60.1L713.5,61.4L713.6,62.8L712.7,64.0L711.5,65.1L710.2,66.5L709.0,67.9L708.3,69.1L707.4,70.4L706.6,71.6L705.9,72.9L705.4,74.4L705.0,76.0L704.6,77.5L704.3,79.0L703.9,80.8L703.7,82.3L703.5,84.1L703.2,86.4L702.8,89.0L690.9,102.8L682.2,109.5L671.2,116.0L662.8,126.8L659.6,148.8L664.4,160.8L666.8,171.7L662.7,184.4L652.9,190.8L639.0,195.7L637.0,197.0L633.6,198.7L629.5,202.0L625.3,203.7L619.5,204.1L616.7,204.6L613.7,204.9L609.6,202.8L605.5,199.3L602.2,195.0L594.9,192.9L590.7,193.4L585.3,195.0L579.0,198.4L573.9,200.9L570.5,203.2L569.9,203.8L563.5,210.1L561.7,214.0L561.2,216.1L556.4,214.1L541.7,211.3L527.7,212.9L510.2,220.4L499.4,225.4L499.2,223.0L500.0,217.1L500.9,213.1L501.7,210.1L503.5,204.2L507.3,198.1L509.1,194.1L509.0,191.2L506.9,187.3L505.4,185.4L503.8,182.5L502.7,179.1L501.6,174.7L500.5,169.8L498.9,165.9L497.3,162.1L494.5,158.5L492.4,154.6L490.0,152.0L490.6,151.7L499.5,148.6L500.8,148.7L502.8,150.3L506.5,151.2L509.7,151.1L513.1,150.2L521.9,148.0L526.3,146.8L529.7,146.3L532.4,145.7L538.1,145.0L544.0,145.3L548.9,145.4L553.5,145.8L569.6,126.1L571.0,114.5L571.7,113.6L571.6,112.1L572.3,106.0L572.1,98.6L571.9,92.9L571.6,84.6L572.5,77.4L572.9,75.5L572.4,72.7L571.7,65.4L567.2,58.5L553.5,50.8L535.1,41.0L528.4,36.1L526.2,33.6L527.2,33.1L528.7,31.9L530.4,30.7L531.8,30.1L534.2,29.0L536.3,27.7L537.6,26.9L539.1,26.5L540.9,26.1L542.4,26.2L544.1,26.6L545.7,26.8L547.8,26.9L550.3,27.0L553.7,27.0L556.0,26.9L557.9,26.8L560.5,26.8L562.8,27.0L565.0,27.2L567.0,27.3L568.7,27.2L570.5,27.1L575.2,24.6L576.6,24.0Z","lx":624.9,"ly":87.3,"lr":53.2},{"id":19,"name":"MAMAK","d":"M661.4,342.1L662.4,342.2L670.9,343.3L676.8,341.2L682.2,336.8L689.8,330.2L693.8,327.6L699.2,322.5L704.5,318.9L710.7,317.8L717.9,319.3L724.2,319.4L730.1,318.1L731.3,332.7L732.5,343.2L732.0,357.7L731.0,370.5L719.8,395.0L717.7,391.7L710.3,389.1L709.3,389.0L703.4,389.7L699.8,390.8L699.4,387.9L695.1,382.8L688.1,374.7L682.6,367.5L675.1,361.5L670.9,359.5L668.7,357.5L665.5,354.0L662.1,346.2L661.4,342.1Z","lx":705.1,"ly":352.7,"lr":26.9},{"id":20,"name":"NALLIHAN","d":"M212.5,141.8L213.2,141.2L214.6,141.1L215.6,142.3L216.1,144.0L217.0,145.8L218.1,147.2L218.9,148.3L219.2,149.7L220.0,152.1L220.6,154.5L221.0,156.5L221.3,158.1L221.7,159.9L222.1,161.3L222.9,162.7L224.1,163.5L225.9,164.2L227.3,164.9L229.0,165.6L230.4,166.1L231.8,166.6L233.6,167.2L235.4,167.4L237.1,168.0L238.6,168.6L239.8,169.2L241.9,170.7L243.7,171.4L246.2,172.7L247.6,173.7L249.2,174.8L250.3,176.2L251.0,178.1L252.0,179.9L253.4,181.8L254.9,182.7L256.7,182.9L258.7,182.8L260.7,182.6L262.3,182.4L265.0,182.3L266.6,182.0L268.6,181.3L271.3,179.9L273.3,179.1L274.7,178.6L276.6,177.6L278.3,176.3L279.9,175.3L281.5,174.1L282.9,172.8L284.1,171.3L285.2,170.3L287.0,168.7L288.7,167.1L289.8,165.8L291.0,164.9L292.6,163.8L294.1,163.5L295.9,163.2L298.1,162.9L298.3,175.0L298.2,190.2L292.7,199.2L288.2,213.6L286.9,219.0L285.8,222.3L282.3,234.4L286.0,242.2L290.1,245.9L293.0,249.3L294.0,251.3L295.3,255.7L299.2,270.7L300.3,275.0L299.5,279.3L298.6,287.3L297.9,290.7L291.9,306.4L291.3,304.8L291.3,301.1L292.4,297.7L293.6,293.6L294.6,289.6L294.3,287.2L291.2,287.9L287.1,289.8L283.3,291.8L280.4,292.8L281.0,289.7L281.9,285.6L280.5,281.6L278.4,278.6L275.8,279.0L272.8,281.8L269.7,284.3L266.3,286.0L262.8,286.8L259.4,285.9L256.0,284.1L252.7,282.4L249.5,280.6L246.0,279.5L242.3,278.6L238.7,278.5L235.4,279.9L232.4,282.6L229.4,283.8L226.4,281.8L223.1,279.6L219.6,277.8L216.2,276.6L213.2,277.5L210.7,280.6L207.6,282.6L204.0,283.4L200.0,283.4L195.9,282.9L194.0,281.3L195.6,277.7L197.7,274.1L200.1,270.7L199.4,268.4L195.7,267.0L191.8,266.5L188.2,267.2L184.6,268.2L181.0,269.2L177.4,269.3L174.4,267.3L171.2,265.5L167.6,265.1L163.9,264.9L160.2,264.2L156.6,263.6L153.0,263.6L149.3,263.8L145.6,263.9L141.9,263.9L138.4,264.7L135.0,266.1L131.4,267.0L127.7,267.6L124.2,266.9L120.8,265.2L118.2,262.6L115.8,259.8L112.4,258.8L108.6,259.0L105.3,260.4L102.2,262.5L98.8,264.2L97.2,264.8L95.5,265.4L91.9,264.8L88.3,263.7L84.7,264.2L81.2,265.4L77.9,267.0L74.9,269.2L72.8,272.3L71.0,275.4L67.5,274.2L63.8,274.1L60.2,274.7L56.6,274.5L52.9,274.7L49.4,273.5L46.5,271.4L43.6,269.1L40.4,267.3L37.1,265.7L34.0,263.8L32.6,262.9L30.8,261.8L28.0,259.6L25.8,256.6L25.3,253.1L25.7,249.4L25.7,245.7L25.2,243.3L25.0,242.3L25.3,238.5L24.5,234.6L24.0,231.0L24.2,227.5L26.2,219.1L27.9,215.3L30.8,212.2L33.9,210.4L38.2,209.3L45.4,208.6L48.6,208.2L54.0,207.1L56.4,206.2L60.5,203.7L64.4,200.7L67.6,199.0L72.6,197.3L74.9,197.2L74.0,195.8L75.2,195.3L76.6,194.8L78.3,194.3L80.0,193.7L81.3,192.6L82.2,191.5L83.0,190.1L84.6,187.8L85.9,186.2L86.8,184.7L87.5,183.4L88.4,182.2L89.2,181.0L89.9,179.4L91.5,177.3L92.9,175.8L94.2,174.5L95.2,173.0L95.7,171.5L96.1,169.5L96.5,168.0L96.9,166.5L97.5,163.8L97.8,161.2L98.1,159.2L98.2,157.6L98.4,155.9L98.6,154.1L98.9,152.4L99.3,150.6L99.6,148.4L100.1,146.5L100.3,145.8L100.8,144.4L101.5,142.1L102.0,140.4L102.4,139.0L103.4,137.7L104.7,137.0L106.3,136.3L107.7,135.7L109.3,134.9L110.6,134.4L112.2,134.5L113.8,134.9L115.2,135.3L116.5,135.9L118.2,136.9L119.4,137.5L120.9,138.1L122.6,138.9L124.0,139.7L125.4,140.7L126.8,141.5L128.5,142.7L130.2,143.9L131.7,145.1L132.6,146.3L133.9,147.3L135.8,147.8L137.7,147.9L139.6,147.9L141.4,147.9L142.9,147.9L144.9,148.1L146.7,148.5L148.2,149.1L149.8,150.3L150.0,151.9L151.1,153.0L153.5,154.3L154.7,155.3L156.0,154.9L157.2,153.8L158.4,153.1L159.9,153.1L161.4,154.1L162.9,154.5L164.5,155.4L165.9,156.0L167.3,156.5L169.2,156.8L170.6,156.7L172.1,156.7L174.2,155.8L175.8,155.0L177.9,154.3L179.3,153.3L181.3,151.8L183.2,150.3L184.3,149.3L186.1,148.4L187.3,147.7L189.5,147.3L191.0,147.2L192.4,147.5L193.8,147.7L195.3,147.9L197.3,147.9L199.4,148.0L201.4,148.2L203.7,148.7L205.3,148.9L207.0,149.0L208.9,148.4L209.9,147.3L210.8,145.4L211.5,143.8L212.1,142.3L212.5,141.8Z","lx":191.0,"ly":210.0,"lr":56.5},{"id":21,"name":"POLATLI","d":"M501.5,361.7L505.3,364.3L510.1,365.6L513.9,368.8L519.3,374.3L525.4,374.1L529.2,375.8L533.5,375.7L531.6,378.6L530.9,379.6L530.3,382.2L529.6,386.4L530.7,392.4L531.2,396.4L533.9,402.0L538.7,409.8L546.1,413.9L555.5,418.8L559.1,423.4L560.7,428.2L556.8,432.6L543.8,446.3L535.0,452.6L530.4,455.8L517.5,469.2L514.8,470.0L510.7,475.3L505.6,477.6L503.1,481.1L502.3,484.2L500.4,491.6L496.7,498.6L496.9,502.5L497.0,503.1L497.4,505.9L496.7,509.9L493.7,513.4L491.3,518.7L489.0,520.9L487.4,524.5L481.7,533.0L472.0,548.4L468.3,551.1L465.6,556.3L467.4,561.5L469.6,567.1L471.3,571.9L470.0,578.4L464.4,587.3L463.0,595.0L471.6,609.0L476.3,617.7L476.8,628.6L473.1,644.4L471.2,652.8L468.0,663.2L462.8,674.0L460.1,682.1L458.1,691.9L455.5,701.9L449.0,717.4L446.1,715.7L440.9,715.9L434.9,717.5L424.3,718.3L418.7,719.4L413.6,718.6L407.5,717.0L401.8,715.7L397.1,713.1L392.8,710.0L386.6,706.0L381.0,704.7L374.2,702.4L373.5,702.2L368.8,702.3L361.4,701.6L354.8,699.1L349.1,696.4L343.4,693.4L341.4,688.8L338.9,683.7L336.4,678.2L334.4,674.5L330.6,669.5L325.8,665.5L321.9,661.9L320.0,659.2L317.1,656.5L308.9,648.6L311.3,644.8L314.1,642.4L317.2,640.4L319.9,637.9L323.0,636.1L326.2,634.2L329.4,632.4L332.8,631.0L336.3,629.9L339.4,628.1L342.5,626.0L345.7,624.3L348.2,621.7L350.7,618.9L353.5,616.6L356.0,614.0L358.8,611.6L362.2,610.7L365.6,612.1L368.5,614.2L370.8,617.0L373.9,618.9L375.6,615.6L375.9,612.0L376.4,608.4L377.6,604.9L379.8,602.0L382.1,599.2L384.8,596.7L386.4,593.4L386.8,589.8L387.1,586.1L387.0,582.5L385.3,579.4L382.6,576.8L379.9,574.3L377.0,572.1L374.1,569.9L372.0,566.9L370.6,563.6L370.9,560.0L371.6,556.4L372.2,552.8L370.9,549.4L371.0,545.8L371.5,542.1L372.7,538.7L373.4,535.1L373.7,531.5L374.3,527.8L374.5,524.2L374.9,520.5L375.5,516.9L375.8,513.3L375.6,509.7L373.7,506.6L371.1,504.0L369.2,500.9L368.6,497.2L367.7,493.7L366.7,490.2L366.0,486.6L364.0,483.5L362.5,480.2L361.7,476.6L361.3,473.0L362.4,469.5L363.8,466.1L365.3,462.8L366.4,459.3L366.4,455.6L365.6,452.1L363.3,449.2L361.7,446.0L360.2,442.7L358.3,439.5L356.2,436.5L353.9,433.7L351.7,430.7L349.4,427.9L346.6,425.5L344.4,422.6L341.8,420.0L338.5,418.3L335.3,416.5L332.4,414.4L330.1,411.5L327.7,408.7L326.3,405.4L326.3,401.8L327.2,398.3L329.1,395.1L331.1,392.1L333.8,389.6L336.3,386.9L339.4,384.9L342.6,383.2L345.7,381.2L348.3,378.7L349.9,375.4L349.4,372.0L348.2,370.7L361.1,365.1L362.2,364.0L363.5,362.8L366.3,361.4L374.4,357.4L375.3,357.2L378.4,356.7L385.4,354.4L392.8,352.8L408.0,349.8L417.3,350.9L421.5,350.1L424.1,351.9L429.8,352.8L436.6,352.4L447.8,361.1L453.1,365.6L459.9,368.8L468.3,372.7L473.9,378.4L478.5,386.7L485.8,388.5L496.1,374.7L499.9,368.0L501.5,361.7Z","lx":438.7,"ly":448.2,"lr":72.3},{"id":23,"name":"SİNCAN","d":"M551.6,254.6L552.3,255.8L553.5,259.3L553.8,261.8L553.8,263.1L555.0,265.9L559.7,280.9L561.1,289.1L564.2,297.4L566.9,303.0L560.8,311.6L560.5,318.2L562.5,323.9L565.1,325.7L569.7,322.6L574.0,321.2L578.2,326.1L582.3,329.6L583.3,330.5L583.7,331.1L590.5,341.4L590.8,346.2L586.3,349.8L583.0,352.3L580.0,354.4L567.4,359.8L562.5,360.6L561.6,360.6L552.3,359.8L551.7,360.0L549.4,361.8L546.0,363.6L543.4,366.3L539.9,369.4L534.4,374.3L533.5,375.7L529.2,375.8L525.4,374.1L519.3,374.3L513.9,368.8L510.1,365.6L505.3,364.3L501.5,361.7L501.8,360.4L506.1,353.9L507.1,351.4L508.1,347.3L510.1,342.0L512.1,338.3L515.2,334.8L516.2,330.6L516.1,328.5L516.1,327.0L516.3,325.3L515.8,324.8L513.7,313.8L513.8,304.0L515.9,291.4L521.9,280.7L532.7,272.2L541.0,269.4L549.0,261.2L549.7,258.2L551.6,254.6Z","lx":540.7,"ly":337.1,"lr":25.4},{"id":22,"name":"Ş.KOÇHİSAR","d":"M748.8,617.2L753.1,613.9L755.2,613.0L759.5,612.3L767.3,613.7L774.4,614.5L781.4,614.3L789.4,614.1L798.6,614.3L809.0,617.8L823.6,621.3L834.5,623.1L841.0,625.6L851.3,626.9L861.3,627.4L863.4,627.4L863.9,628.9L864.4,630.3L865.2,632.0L866.5,633.9L867.8,636.1L868.4,637.2L869.6,638.8L870.5,640.1L871.5,642.0L872.3,643.2L873.0,644.9L873.8,646.8L874.8,648.0L875.9,648.9L877.3,649.9L878.5,650.6L879.8,651.8L881.2,653.3L883.3,654.7L885.0,655.6L886.2,656.3L887.8,657.3L889.0,658.2L891.0,659.4L892.5,660.4L894.1,662.0L896.0,663.5L898.0,664.8L899.5,665.6L900.9,666.6L902.3,667.2L903.5,668.0L905.1,668.6L906.7,669.6L908.1,670.5L909.5,671.3L910.9,672.6L912.2,673.8L913.3,674.8L914.2,675.8L915.2,677.1L916.2,678.5L916.9,679.6L913.4,682.9L910.3,686.2L909.1,686.6L905.5,687.2L902.5,688.8L899.6,691.9L899.7,695.0L900.9,701.6L902.9,704.9L902.7,707.6L906.9,715.6L912.1,722.9L914.9,730.7L912.0,737.7L909.1,746.0L908.8,752.0L910.6,760.9L911.8,763.1L913.5,765.2L917.5,766.2L922.3,765.8L926.2,764.6L930.1,765.2L935.9,765.3L937.5,765.3L939.3,768.5L940.6,778.2L933.2,797.2L927.3,807.8L924.5,817.6L924.7,824.9L926.0,833.5L924.9,841.9L918.7,854.6L916.8,857.7L915.6,857.9L914.3,858.2L912.8,858.5L911.3,858.9L909.5,859.3L907.8,859.8L905.8,860.4L903.8,861.2L902.5,861.6L900.0,862.4L898.1,863.0L896.2,863.7L894.6,864.1L892.4,864.4L890.3,864.7L888.5,865.1L887.0,865.3L885.5,865.5L883.9,865.7L882.5,865.8L880.8,865.8L879.2,865.7L877.4,865.6L875.0,865.3L873.6,865.1L871.4,864.8L869.8,864.5L868.0,864.5L865.9,864.2L863.8,864.0L861.8,863.6L859.8,863.2L858.1,862.9L856.6,862.4L854.8,862.0L853.4,861.7L851.4,860.7L849.4,860.0L847.5,859.3L845.9,858.4L844.6,857.6L843.4,856.9L842.2,855.8L841.1,854.7L839.6,853.6L838.5,852.7L837.5,851.7L836.5,850.5L835.5,848.9L834.4,847.5L833.1,846.4L831.7,845.5L828.7,843.6L827.7,842.4L820.5,836.8L818.7,834.7L817.9,833.5L817.1,832.1L816.2,830.7L815.0,829.3L814.3,828.0L813.6,826.8L812.9,825.5L812.3,824.1L811.3,822.6L810.3,820.9L809.4,819.2L808.5,817.4L807.8,815.8L807.2,814.4L806.7,812.7L806.4,811.2L805.9,809.2L805.1,807.6L804.5,806.4L803.9,804.5L803.5,802.7L803.1,800.9L802.7,799.0L802.6,796.8L802.4,795.0L802.4,793.3L802.3,791.7L802.1,789.4L801.9,787.4L801.9,785.5L801.9,783.8L801.9,782.6L801.9,781.8L802.0,779.9L802.2,778.4L802.4,776.8L802.6,775.4L803.0,773.8L803.6,772.3L803.9,771.1L804.3,769.7L804.8,767.9L805.2,766.6L805.9,765.0L806.9,763.3L807.4,761.8L808.0,760.1L808.6,758.7L809.1,757.4L809.7,755.5L810.2,754.2L810.4,752.6L810.9,751.2L811.3,749.7L811.7,748.4L812.2,746.9L812.9,745.0L813.7,743.0L814.6,740.8L815.2,739.0L815.7,737.5L816.1,736.0L816.5,734.4L816.9,732.9L817.0,731.6L816.8,729.6L816.3,728.0L816.2,726.3L816.2,724.7L816.1,723.2L815.8,722.0L815.0,720.0L814.5,718.7L813.9,716.7L813.9,714.8L813.2,713.3L812.8,711.8L812.0,709.8L811.0,707.8L810.1,706.8L809.0,704.9L808.0,702.5L807.2,700.8L806.3,699.3L805.3,698.0L804.2,696.3L803.2,694.8L802.5,693.6L801.6,692.1L800.8,690.4L800.0,689.2L799.3,688.0L797.9,687.2L796.3,686.9L794.7,686.2L793.1,685.0L791.5,683.8L790.1,683.1L788.4,682.8L786.8,682.6L785.4,682.5L783.1,682.3L780.7,682.2L778.4,682.2L775.9,682.2L774.1,682.0L772.2,682.0L770.4,681.8L768.3,681.7L766.8,681.4L764.9,681.1L763.2,680.7L761.6,680.5L759.8,680.1L758.2,679.8L756.9,679.1L755.8,678.4L754.3,677.5L753.0,677.0L751.6,676.2L750.2,675.2L749.2,674.3L748.3,673.3L747.5,671.6L746.9,670.3L746.4,669.0L745.7,667.9L745.3,666.6L745.2,664.6L745.1,662.3L744.8,660.6L744.2,659.1L743.4,658.0L742.3,656.6L741.5,655.4L740.6,653.9L739.9,652.8L738.9,651.7L738.0,650.6L737.5,649.4L736.7,648.0L735.9,646.7L735.6,645.4L735.5,644.0L735.4,642.5L735.4,641.1L735.6,639.7L736.5,638.3L736.8,636.9L737.6,635.4L738.6,634.0L740.2,632.7L741.2,631.7L742.2,630.3L743.2,629.3L744.3,628.0L745.4,626.6L746.7,625.2L748.2,623.7L749.0,622.5L749.7,621.1L750.2,619.8L749.6,618.2L748.8,617.2Z","lx":863.2,"ly":795.5,"lr":58.3},{"id":24,"name":"YENİMAHALLE","d":"M566.9,303.0L574.1,299.9L578.2,298.3L579.9,297.1L588.6,291.6L592.5,288.2L596.9,285.7L602.4,282.7L603.5,280.2L605.0,276.2L607.7,272.0L610.8,267.1L613.2,266.6L613.8,266.6L614.7,266.4L617.2,266.1L620.8,266.8L622.9,267.5L627.8,270.6L629.9,272.6L633.3,278.1L635.4,281.6L635.1,284.9L638.0,302.1L642.3,308.4L648.2,316.7L649.9,321.4L651.2,323.8L650.9,325.8L651.6,326.4L649.9,331.5L647.9,336.7L647.3,339.3L642.7,339.3L635.7,338.4L628.0,342.2L615.7,352.9L612.6,357.2L608.7,365.0L605.5,371.3L601.9,380.2L602.4,381.8L598.6,387.2L591.9,395.4L582.2,406.5L565.4,424.2L560.7,428.2L559.1,423.4L555.5,418.8L546.1,413.9L538.7,409.8L533.9,402.0L531.2,396.4L530.7,392.4L529.6,386.4L530.3,382.2L530.9,379.6L531.6,378.6L533.5,375.7L534.4,374.3L539.9,369.4L543.4,366.3L546.0,363.6L549.4,361.8L551.7,360.0L552.3,359.8L561.6,360.6L561.6,361.7L562.5,364.5L563.0,368.1L565.1,370.6L567.4,372.0L578.4,371.2L597.9,362.1L600.9,358.0L604.8,351.9L607.8,346.1L610.9,340.4L610.7,334.8L610.6,331.9L609.7,329.2L607.4,326.0L604.1,323.7L600.4,322.2L593.2,322.6L584.8,326.1L582.3,329.6L578.2,326.1L574.0,321.2L569.7,322.6L565.1,325.7L562.5,323.9L560.5,318.2L560.8,311.6L566.9,303.0Z","lx":560.3,"ly":394.5,"lr":23.6}]};
+
+      const SOLVED_COLORS = [
+        "#34d399", "#10b981", "#2dd4bf", "#6ee7b7",
+        "#4ade80", "#38bdf8", "#22c55e", "#5eead4"
+      ];
+
+      // DOM Refs
+      const svgEl = document.getElementById("ankaraMap");
+      const mapStage = document.getElementById("mapStage");
+      const mapViewport = document.getElementById("mapViewport");
+      const districtDrawer = document.getElementById("districtDrawer");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const districtListEl = document.getElementById("districtList");
+      const searchInput = document.getElementById("searchInput");
+      const menuToggleBtn = document.getElementById("menuToggleBtn");
+      const drawerCloseBtn = document.getElementById("drawerCloseBtn");
+      const remainingBadge = document.getElementById("remainingBadge");
+      const scoreText = document.getElementById("scoreText");
+      const mistakeText = document.getElementById("mistakeText");
+      const timerText = document.getElementById("timerText");
+      const progressFill = document.getElementById("progressFill");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const toastBanner = document.getElementById("toastBanner");
+      const dragGhost = document.getElementById("dragGhost");
+      const dragGhostPill = document.getElementById("dragGhostPill");
+      const dragCrosshair = document.getElementById("dragCrosshair");
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const victoryModal = document.getElementById("victoryModal");
+      const finalTime = document.getElementById("finalTime");
+      const finalMistakes = document.getElementById("finalMistakes");
+      const finalAccuracy = document.getElementById("finalAccuracy");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const zoomInBtn = document.getElementById("zoomInBtn");
+      const zoomOutBtn = document.getElementById("zoomOutBtn");
+      const zoomResetBtn = document.getElementById("zoomResetBtn");
+      const zoomCenterBtn = document.getElementById("zoomCenterBtn");
+
+      // Game State
+      const state = {
+        solvedIds: new Set(),
+        mistakes: 0,
+        soundEnabled: true,
+        drawerOpen: true,
+        startTime: null,
+        elapsedSec: 0,
+        timerInterval: null,
+        toastTimer: null,
+        scale: 1,
+        panX: 0,
+        panY: 0,
+        hoveredDistrictId: null
+      };
+
+      const totalCount = MAP_DATA.districts.length;
+      const districtMap = new Map(MAP_DATA.districts.map(d => [d.id, d]));
+      const pathEls = new Map();
+      const labelEls = new Map();
+      const dotEls = new Map();
+
+      // ---------------- Web Audio Synthesizer ----------------
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            audioCtx = new AC();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playPickSound() {
+        if (!state.soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      // Celebration Sound ("Kutlama Sesi")
+      function playCelebrationSound(isFinal) {
+        if (!state.soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = isFinal
+          ? [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.51]
+          : [523.25, 659.25, 783.99, 1046.5];
+        const step = isFinal ? 0.095 : 0.075;
+
+        notes.forEach((freq, idx) => {
+          const t = now + idx * step;
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc1.type = "triangle";
+          osc2.type = "sine";
+          osc1.frequency.setValueAtTime(freq, t);
+          osc2.frequency.setValueAtTime(freq * 1.5, t);
+
+          const peak = idx === notes.length - 1 ? 0.22 : 0.14;
+          const dur = idx === notes.length - 1 ? 0.48 : 0.22;
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(peak, t + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(t);
+          osc2.start(t);
+          osc1.stop(t + dur + 0.02);
+          osc2.stop(t + dur + 0.02);
+        });
+      }
+
+      // Warning Sound ("İkaz Sesi")
+      function playWarningSound() {
+        if (!state.soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const tones = [
+          { f1: 290, f2: 230, start: 0, dur: 0.14 },
+          { f1: 230, f2: 170, start: 0.15, dur: 0.22 }
+        ];
+
+        tones.forEach(item => {
+          const t = now + item.start;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(item.f1, t);
+          osc.frequency.linearRampToValueAtTime(item.f2, t + item.dur);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(950, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + item.dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + item.dur + 0.02);
+        });
+      }
+
+      // ---------------- Confetti Particle Burst ----------------
+      const confettiParticles = [];
+      let confettiAnimId = null;
+
+      function resizeConfettiCanvas() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+
+      function spawnConfetti(clientX, clientY, count) {
+        const colors = ["#10b981", "#38bdf8", "#f59e0b", "#f43f5e", "#a855f7", "#fde047"];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.4 + Math.random() * 6.5;
+          confettiParticles.push({
+            x: clientX,
+            y: clientY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.2,
+            size: 5 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 14,
+            alpha: 1,
+            gravity: 0.22
+          });
+        }
+        if (!confettiAnimId) {
+          confettiLoop();
+        }
+      }
+
+      function confettiLoop() {
+        const ctx = confettiCanvas.getContext("2d");
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= 0.985;
+          p.rot += p.vRot;
+          p.alpha -= 0.017;
+
+          if (p.alpha <= 0 || p.y > confettiCanvas.height + 30) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(confettiLoop);
+        } else {
+          confettiAnimId = null;
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      // ---------------- Map Rendering ----------------
+      function buildMapSVG() {
+        const NS = "http://www.w3.org/2000/svg";
+        svgEl.setAttribute("viewBox", MAP_DATA.viewBox);
+        svgEl.innerHTML = "";
+
+        const pathsGroup = document.createElementNS(NS, "g");
+        const dotsGroup = document.createElementNS(NS, "g");
+        const labelsGroup = document.createElementNS(NS, "g");
+
+        MAP_DATA.districts.forEach(d => {
+          const path = document.createElementNS(NS, "path");
+          path.setAttribute("d", d.d);
+          path.setAttribute("class", "district-path");
+          path.setAttribute("data-id", String(d.id));
+          pathsGroup.appendChild(path);
+          pathEls.set(d.id, path);
+
+          const dot = document.createElementNS(NS, "circle");
+          dot.setAttribute("cx", d.lx);
+          dot.setAttribute("cy", d.ly);
+          dot.setAttribute("r", Math.max(2.2, Math.min(4.2, d.lr * 0.14)).toFixed(1));
+          dot.setAttribute("class", "unsolved-dot");
+          dotsGroup.appendChild(dot);
+          dotEls.set(d.id, dot);
+
+          const label = document.createElementNS(NS, "text");
+          label.setAttribute("x", d.lx);
+          label.setAttribute("y", d.ly);
+          label.setAttribute("class", "district-label");
+          // Fit font size proportionally to inscribed radius & character length
+          const maxByRadius = d.lr * 0.65;
+          const maxByWidth = (d.lr * 2.15) / Math.max(4, d.name.length * 0.62);
+          const fontSize = Math.max(6.2, Math.min(16, maxByRadius, maxByWidth));
+          label.setAttribute("font-size", fontSize.toFixed(1));
+          label.textContent = d.name;
+          labelsGroup.appendChild(label);
+          labelEls.set(d.id, label);
+        });
+
+        svgEl.appendChild(pathsGroup);
+        svgEl.appendChild(dotsGroup);
+        svgEl.appendChild(labelsGroup);
+      }
+
+      // ---------------- Drawer & List ----------------
+      function isMobileView() {
+        return window.innerWidth < 768;
+      }
+
+      function setDrawerOpen(open) {
+        state.drawerOpen = open;
+        districtDrawer.classList.toggle("collapsed", !open);
+        drawerBackdrop.classList.toggle("visible", open && isMobileView());
+      }
+
+      function normalizeTr(str) {
+        return str.toLocaleLowerCase("tr-TR").trim();
+      }
+
+      function renderDistrictList() {
+        const query = normalizeTr(searchInput.value || "");
+        districtListEl.innerHTML = "";
+
+        const remaining = [];
+        const solved = [];
+
+        MAP_DATA.districts.forEach(d => {
+          if (query && !normalizeTr(d.name).includes(query)) return;
+          if (state.solvedIds.has(d.id)) {
+            solved.push(d);
+          } else {
+            remaining.push(d);
+          }
+        });
+
+        remaining.forEach(d => {
+          const chip = document.createElement("div");
+          chip.className = "district-chip";
+          chip.setAttribute("data-id", String(d.id));
+          chip.innerHTML =
+            '<div class="chip-left">' +
+              '<span class="chip-grip" aria-hidden="true">⋮⋮</span>' +
+              '<span class="chip-name"></span>' +
+            '</div>' +
+            '<span class="chip-arrow" aria-hidden="true">➔</span>';
+          chip.querySelector(".chip-name").textContent = d.name;
+          attachChipDrag(chip, d);
+          districtListEl.appendChild(chip);
+        });
+
+        if (remaining.length === 0 && !query && state.solvedIds.size === totalCount) {
+          const doneMsg = document.createElement("div");
+          doneMsg.className = "drawer-hint";
+          doneMsg.textContent = "Tüm ilçeler yerleştirildi!";
+          districtListEl.appendChild(doneMsg);
+        }
+
+        if (solved.length > 0) {
+          const divider = document.createElement("div");
+          divider.className = "solved-divider";
+          divider.innerHTML = "<span>Yerleştirilenler</span><span>" + solved.length + "</span>";
+          districtListEl.appendChild(divider);
+
+          solved.forEach(d => {
+            const chip = document.createElement("div");
+            chip.className = "district-chip solved-item";
+            chip.innerHTML = '<span class="chip-name"></span><span>✓</span>';
+            chip.querySelector(".chip-name").textContent = d.name;
+            districtListEl.appendChild(chip);
+          });
+        }
+      }
+
+      // ---------------- Press-and-Hold Drag-and-Drop ----------------
+      let dragSession = null;
+
+      function attachChipDrag(chip, district) {
+        chip.addEventListener("pointerdown", function (e) {
+          if (e.button !== undefined && e.button !== 0) return;
+          getAudioContext();
+
+          const isTouch = e.pointerType !== "mouse";
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let holdTimer = null;
+          let active = false;
+          let cancelled = false;
+
+          chip.classList.add("holding");
+
+          function startDragNow(cx, cy) {
+            if (cancelled || active) return;
+            active = true;
+            chip.classList.remove("holding");
+            chip.classList.add("dragging-source");
+
+            if (isTouch && navigator.vibrate) {
+              navigator.vibrate(16);
+            }
+            playPickSound();
+
+            dragSession = {
+              district,
+              chip,
+              isTouch,
+              pointerId: e.pointerId
+            };
+
+            dragGhostPill.textContent = district.name;
+            dragGhost.classList.add("active");
+            if (isTouch) {
+              dragCrosshair.classList.add("active");
+            }
+
+            if (isMobileView()) {
+              districtDrawer.classList.add("drag-auto-hidden");
+              drawerBackdrop.classList.remove("visible");
+            }
+
+            updateDragPosition(cx, cy);
+          }
+
+          // Press-and-hold threshold: 180ms for touch (so vertical scrolling works), 110ms for mouse
+          holdTimer = setTimeout(() => {
+            startDragNow(startX, startY);
+          }, isTouch ? 180 : 110);
+
+          function onMove(ev) {
+            if (ev.pointerId !== e.pointerId) return;
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+
+            if (!active) {
+              if (isTouch) {
+                // Allow vertical scroll in list if finger moves vertically before hold completes
+                if (Math.abs(dy) > 9) {
+                  cleanup(false);
+                  return;
+                }
+                // Or immediate horizontal swipe toward map activates drag
+                if (dx > 14 && Math.abs(dy) < 10) {
+                  clearTimeout(holdTimer);
+                  startDragNow(ev.clientX, ev.clientY);
+                }
+              } else {
+                // Desktop mouse: moving > 4px starts drag immediately
+                if (Math.hypot(dx, dy) > 4) {
+                  clearTimeout(holdTimer);
+                  startDragNow(ev.clientX, ev.clientY);
+                }
+              }
+            }
+
+            if (active) {
+              ev.preventDefault();
+              updateDragPosition(ev.clientX, ev.clientY);
+            }
+          }
+
+          function onUp(ev) {
+            if (ev.pointerId !== e.pointerId) return;
+            if (active) {
+              const tip = getDropTipCoords(ev.clientX, ev.clientY, isTouch);
+              finishDrop(tip.x, tip.y, district);
+            }
+            cleanup(true);
+          }
+
+          function onCancel(ev) {
+            if (ev.pointerId !== e.pointerId) return;
+            cleanup(false);
+          }
+
+          function cleanup() {
+            cancelled = true;
+            clearTimeout(holdTimer);
+            chip.classList.remove("holding", "dragging-source");
+            dragGhost.classList.remove("active");
+            dragCrosshair.classList.remove("active");
+            clearHoveredDistrict();
+
+            if (isMobileView() && state.drawerOpen && state.solvedIds.size < totalCount) {
+              districtDrawer.classList.remove("drag-auto-hidden");
+              drawerBackdrop.classList.add("visible");
+            }
+
+            dragSession = null;
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onCancel);
+          }
+
+          window.addEventListener("pointermove", onMove, { passive: false });
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onCancel);
+        });
+      }
+
+      function getDropTipCoords(clientX, clientY, isTouch) {
+        // On touch, float pill and tip above finger so thumb does not obscure the map
+        return isTouch
+          ? { x: clientX, y: clientY - 26 }
+          : { x: clientX, y: clientY };
+      }
+
+      function updateDragPosition(clientX, clientY) {
+        if (!dragSession) return;
+        const tip = getDropTipCoords(clientX, clientY, dragSession.isTouch);
+        dragGhost.style.left = tip.x + "px";
+        dragGhost.style.top = (tip.y - 4) + "px";
+        dragCrosshair.style.left = tip.x + "px";
+        dragCrosshair.style.top = tip.y + "px";
+
+        const targetId = hitTestDistrictAt(tip.x, tip.y);
+        setHoveredDistrict(targetId);
+      }
+
+      function hitTestDistrictAt(x, y) {
+        const el = document.elementFromPoint(x, y);
+        if (!el) return null;
+        const path = el.closest ? el.closest(".district-path") : null;
+        if (!path) return null;
+        const id = Number(path.getAttribute("data-id"));
+        return Number.isFinite(id) ? id : null;
+      }
+
+      function clearHoveredDistrict() {
+        if (state.hoveredDistrictId !== null) {
+          const prev = pathEls.get(state.hoveredDistrictId);
+          if (prev) prev.classList.remove("drop-hover");
+          state.hoveredDistrictId = null;
+        }
+      }
+
+      function setHoveredDistrict(id) {
+        if (id === state.hoveredDistrictId) return;
+        clearHoveredDistrict();
+        if (id !== null && !state.solvedIds.has(id)) {
+          const el = pathEls.get(id);
+          if (el) {
+            el.classList.add("drop-hover");
+            state.hoveredDistrictId = id;
+          }
+        }
+      }
+
+      function finishDrop(tipX, tipY, draggedDistrict) {
+        const targetId = hitTestDistrictAt(tipX, tipY);
+        if (targetId === null) {
+          // Dropped outside map regions -> cancel silently
+          return;
+        }
+
+        if (state.solvedIds.has(targetId)) {
+          // Dropped on an already solved district -> gentle info or ignore
+          showToast("Bu bölge zaten yerleştirildi.", "info");
+          return;
+        }
+
+        startTimerIfNeeded();
+
+        if (targetId === draggedDistrict.id) {
+          // CORRECT MATCH!
+          handleCorrectDrop(draggedDistrict, tipX, tipY);
+        } else {
+          // WRONG MATCH!
+          handleWrongDrop(targetId, draggedDistrict);
+        }
+      }
+
+      function handleCorrectDrop(district, x, y) {
+        state.solvedIds.add(district.id);
+        const path = pathEls.get(district.id);
+        const label = labelEls.get(district.id);
+        const dot = dotEls.get(district.id);
+
+        if (path) {
+          path.classList.remove("drop-hover", "wrong-flash");
+          path.classList.add("solved", "just-solved");
+          const color = SOLVED_COLORS[district.id % SOLVED_COLORS.length];
+          path.style.fill = color;
+          setTimeout(() => path.classList.remove("just-solved"), 700);
+        }
+        if (dot) dot.classList.add("hidden");
+        if (label) label.classList.add("visible");
+
+        const isFinal = state.solvedIds.size === totalCount;
+        playCelebrationSound(isFinal);
+        spawnConfetti(x, y, isFinal ? 90 : 28);
+        if (navigator.vibrate) navigator.vibrate(isFinal ? [30, 40, 60] : 25);
+
+        updateHud();
+        renderDistrictList();
+        showToast("Harika! " + district.name + " doğru yerleştirildi!", "success");
+
+        if (isFinal) {
+          stopTimer();
+          setTimeout(() => {
+            spawnConfetti(window.innerWidth * 0.3, window.innerHeight * 0.35, 65);
+            spawnConfetti(window.innerWidth * 0.7, window.innerHeight * 0.35, 65);
+            showVictoryModal();
+          }, 550);
+        }
+      }
+
+      function handleWrongDrop(targetId, draggedDistrict) {
+        state.mistakes += 1;
+        updateHud();
+
+        const wrongPath = pathEls.get(targetId);
+        if (wrongPath) {
+          wrongPath.classList.remove("wrong-flash");
+          void wrongPath.offsetWidth;
+          wrongPath.classList.add("wrong-flash");
+          setTimeout(() => wrongPath.classList.remove("wrong-flash"), 480);
+        }
+
+        playWarningSound();
+        if (navigator.vibrate) navigator.vibrate([55, 35, 55]);
+        showToast("İkaz: Seçilen alan " + draggedDistrict.name + " değil!", "error");
+      }
+
+      // ---------------- Map Pan & Zoom ----------------
+      function applyMapTransform() {
+        mapViewport.style.transform =
+          "translate(" + state.panX.toFixed(1) + "px," + state.panY.toFixed(1) + "px) scale(" + state.scale.toFixed(3) + ")";
+      }
+
+      function clampPan() {
+        const rect = mapStage.getBoundingClientRect();
+        const maxPanX = rect.width * 0.45 * state.scale;
+        const maxPanY = rect.height * 0.45 * state.scale;
+        state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panX));
+        state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panY));
+      }
+
+      function zoomBy(factor) {
+        state.scale = Math.max(1, Math.min(4.5, state.scale * factor));
+        if (state.scale === 1) {
+          state.panX = 0;
+          state.panY = 0;
+        } else {
+          clampPan();
+        }
+        applyMapTransform();
+      }
+
+      function resetZoom() {
+        state.scale = 1;
+        state.panX = 0;
+        state.panY = 0;
+        applyMapTransform();
+      }
+
+      function zoomToCenterDistricts() {
+        const rect = mapStage.getBoundingClientRect();
+        const aspect = MAP_DATA.width / MAP_DATA.height;
+        const stageAspect = rect.width / Math.max(1, rect.height);
+        const svgW = stageAspect > aspect ? rect.height * aspect : rect.width;
+        const svgH = stageAspect > aspect ? rect.height : rect.width / aspect;
+
+        state.scale = 2.6;
+        // Central Ankara metro cluster sits around (640, 335) vs center (500, 444.9)
+        const normDx = (640 - MAP_DATA.width / 2) / MAP_DATA.width;
+        const normDy = (335 - MAP_DATA.height / 2) / MAP_DATA.height;
+        state.panX = -normDx * svgW * state.scale;
+        state.panY = -normDy * svgH * state.scale;
+        clampPan();
+        applyMapTransform();
+        showToast("Merkez ilçelere yakınlaşıldı", "info");
+      }
+
+      // Map Background Panning & Pinch Zoom
+      const mapPointers = new Map();
+      let lastPinchDist = null;
+      let panOrigin = null;
+
+      mapStage.addEventListener("pointerdown", function (e) {
+        if (dragSession) return;
+        if (e.target.closest(".map-controls")) return;
+        mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (mapPointers.size === 1) {
+          panOrigin = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+          mapViewport.classList.add("panning");
+        } else if (mapPointers.size === 2) {
+          const pts = Array.from(mapPointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      mapStage.addEventListener("pointermove", function (e) {
+        if (dragSession || !mapPointers.has(e.pointerId)) return;
+        mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (mapPointers.size === 2) {
+          const pts = Array.from(mapPointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist && lastPinchDist > 0) {
+            zoomBy(dist / lastPinchDist);
+          }
+          lastPinchDist = dist;
+        } else if (mapPointers.size === 1 && panOrigin && state.scale > 1) {
+          state.panX = e.clientX - panOrigin.x;
+          state.panY = e.clientY - panOrigin.y;
+          clampPan();
+          applyMapTransform();
+        }
+      });
+
+      function endMapPointer(e) {
+        mapPointers.delete(e.pointerId);
+        if (mapPointers.size < 2) lastPinchDist = null;
+        if (mapPointers.size === 1) {
+          const remaining = Array.from(mapPointers.values())[0];
+          panOrigin = { x: remaining.x - state.panX, y: remaining.y - state.panY };
+        } else if (mapPointers.size === 0) {
+          panOrigin = null;
+          mapViewport.classList.remove("panning");
+        }
+      }
+
+      mapStage.addEventListener("pointerup", endMapPointer);
+      mapStage.addEventListener("pointercancel", endMapPointer);
+
+      mapStage.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        zoomBy(factor);
+      }, { passive: false });
+
+      // ---------------- HUD, Timer & Toast ----------------
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+
+      function startTimerIfNeeded() {
+        if (state.timerInterval) return;
+        state.startTime = Date.now() - state.elapsedSec * 1000;
+        state.timerInterval = setInterval(() => {
+          state.elapsedSec = Math.floor((Date.now() - state.startTime) / 1000);
+          timerText.textContent = formatTime(state.elapsedSec);
+        }, 500);
+      }
+
+      function stopTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      function updateHud() {
+        const solvedCount = state.solvedIds.size;
+        const remaining = totalCount - solvedCount;
+        remainingBadge.textContent = String(remaining);
+        scoreText.textContent = solvedCount + " / " + totalCount;
+        mistakeText.textContent = String(state.mistakes);
+        progressFill.style.width = ((solvedCount / totalCount) * 100).toFixed(1) + "%";
+      }
+
+      function showToast(msg, type) {
+        clearTimeout(state.toastTimer);
+        toastBanner.textContent = msg;
+        toastBanner.className = "toast-banner show " + (type || "info");
+        state.toastTimer = setTimeout(() => {
+          toastBanner.classList.remove("show");
+        }, 2100);
+      }
+
+      function showVictoryModal() {
+        const totalAttempts = totalCount + state.mistakes;
+        const accuracy = totalAttempts > 0 ? Math.round((totalCount / totalAttempts) * 100) : 100;
+        finalTime.textContent = formatTime(state.elapsedSec);
+        finalMistakes.textContent = String(state.mistakes);
+        finalAccuracy.textContent = "%" + accuracy;
+        victoryModal.classList.add("open");
+      }
+
+      function resetGame() {
+        stopTimer();
+        state.solvedIds.clear();
+        state.mistakes = 0;
+        state.elapsedSec = 0;
+        state.startTime = null;
+        timerText.textContent = "00:00";
+        searchInput.value = "";
+        victoryModal.classList.remove("open");
+
+        pathEls.forEach(path => {
+          path.classList.remove("solved", "just-solved", "wrong-flash", "drop-hover");
+          path.style.fill = "";
+        });
+        labelEls.forEach(label => label.classList.remove("visible"));
+        dotEls.forEach(dot => dot.classList.remove("hidden"));
+
+        resetZoom();
+        updateHud();
+        renderDistrictList();
+        setDrawerOpen(true);
+        showToast("Oyun sıfırlandı, iyi eğlenceler!", "info");
+      }
+
+      // ---------------- Event Bindings ----------------
+      menuToggleBtn.addEventListener("click", () => setDrawerOpen(!state.drawerOpen));
+      drawerCloseBtn.addEventListener("click", () => setDrawerOpen(false));
+      drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
+      searchInput.addEventListener("input", renderDistrictList);
+
+      soundToggleBtn.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundToggleBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+        if (state.soundEnabled) {
+          getAudioContext();
+          playPickSound();
+        }
+      });
+
+      resetBtn.addEventListener("click", resetGame);
+      playAgainBtn.addEventListener("click", resetGame);
+
+      zoomInBtn.addEventListener("click", () => zoomBy(1.3));
+      zoomOutBtn.addEventListener("click", () => zoomBy(0.77));
+      zoomResetBtn.addEventListener("click", resetZoom);
+      zoomCenterBtn.addEventListener("click", zoomToCenterDistricts);
+
+      window.addEventListener("resize", () => {
+        resizeConfettiCanvas();
+        drawerBackdrop.classList.toggle("visible", state.drawerOpen && isMobileView());
+      });
+
+      // ---------------- Init ----------------
+      resizeConfettiCanvas();
+      buildMapSVG();
+      updateHud();
+      renderDistrictList();
+      setDrawerOpen(true);
+    })();
+  </script>
+</body>
+</html>
